@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frequency — Live Chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #FDFBF6;
+  --ink: #1A1A2E;
+  --signal: #FF6B4A;
+  --signal-dim: #FFE4DB;
+  --transmit: #2D5F4C;
+  --transmit-dim: #DCEAE3;
+  --card: #F2EEE2;
+  --line: #E3DDC9;
+  --violet: #8B85C4;
+  --ink-soft: #6B6B7D;
+  --font-display: 'Fraunces', serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  overflow: hidden;
+}
+button { font-family: inherit; cursor: pointer; }
+input { font-family: inherit; }
+
+/* ═══ ENTRY SCREEN ═══ */
+.entry-screen {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: var(--paper);
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(255,107,74,0.06) 0%, transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(45,95,76,0.06) 0%, transparent 40%);
+}
+.entry-card { width: 100%; max-width: 420px; padding: 2rem; text-align: center; }
+.entry-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--signal);
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.dot-pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--signal); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.7); } }
+.entry-title {
+  font-family: var(--font-display);
+  font-size: 3.2rem;
+  font-weight: 600;
+  font-optical-sizing: auto;
+  line-height: 1.0;
+  letter-spacing: -1px;
+  margin-bottom: 0.6rem;
+}
+.entry-sub {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  margin-bottom: 2.4rem;
+  line-height: 1.5;
+}
+.entry-form { display: flex; flex-direction: column; gap: 0.9rem; }
+.name-input {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid var(--line);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  text-align: center;
+  padding: 0.5rem 0.5rem 0.7rem;
+  outline: none;
+  transition: border-color 0.25s;
+}
+.name-input::placeholder { color: var(--line); font-weight: 400; }
+.name-input:focus { border-color: var(--signal); }
+.enter-btn {
+  background: var(--ink);
+  color: var(--paper);
+  border: none;
+  padding: 14px 28px;
+  border-radius: 100px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  margin-top: 0.8rem;
+  transition: transform 0.15s, background 0.2s;
+}
+.enter-btn:hover { background: var(--signal); transform: translateY(-2px); }
+.enter-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+.entry-hint { font-family: var(--font-mono); font-size: 11px; color: var(--line); margin-top: 1.6rem; letter-spacing: 0.5px; }
+
+/* ═══ MAIN APP LAYOUT ═══ */
+.app {
+  display: none;
+  height: 100vh;
+  grid-template-columns: 280px 1fr 220px;
+}
+.app.active { display: grid; }
+
+/* ─── SIDEBAR: Frequencies ─── */
+.sidebar {
+  background: var(--ink);
+  color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-header { padding: 1.4rem 1.4rem 1rem; }
+.sidebar-brand {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.sidebar-brand .tick { color: var(--signal); font-family: var(--font-mono); font-size: 0.85rem; }
+.sidebar-tagline { font-family: var(--font-mono); font-size: 10px; color: #6B6B7D; letter-spacing: 1.5px; margin-top: 4px; text-transform: uppercase; }
+
+.room-list { flex: 1; overflow-y: auto; padding: 0.4rem 0.8rem; }
+.room-section-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: #54546B;
+  text-transform: uppercase;
+  padding: 1rem 0.6rem 0.5rem;
+}
+.room-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+  margin-bottom: 2px;
+  position: relative;
+}
+.room-item:hover { background: rgba(255,255,255,0.05); }
+.room-item.active { background: rgba(255,107,74,0.12); }
+.room-item.active .room-name { color: var(--signal); }
+.freq-dial {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #3A3A52;
+  flex-shrink: 0;
+  position: relative;
+}
+.room-item.has-activity .freq-dial { background: var(--transmit); }
+.room-item.has-activity .freq-dial::after {
+  content: '';
+  position: absolute; inset: -4px;
+  border: 1px solid var(--transmit);
+  border-radius: 50%;
+  animation: ripple 1.8s ease-out infinite;
+}
+@keyframes ripple { 0% { opacity: 0.6; transform: scale(0.6); } 100% { opacity: 0; transform: scale(1.8); } }
+.room-info { flex: 1; min-width: 0; }
+.room-name { font-size: 0.88rem; font-weight: 500; color: #D8D8E8; text-transform: capitalize; }
+.room-desc { font-size: 0.72rem; color: #54546B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.room-count { font-family: var(--font-mono); font-size: 10px; color: #54546B; background: rgba(255,255,255,0.05); padding: 2px 7px; border-radius: 20px; flex-shrink: 0; }
+.room-item.active .room-count { color: var(--signal); background: rgba(255,107,74,0.12); }
+
+.new-room-form { padding: 0.8rem; border-top: 1px solid rgba(255,255,255,0.06); display: flex; gap: 6px; }
+.new-room-input {
+  flex: 1;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  color: var(--paper);
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  outline: none;
+}
+.new-room-input::placeholder { color: #54546B; }
+.new-room-input:focus { border-color: var(--signal); }
+.new-room-btn {
+  background: var(--signal);
+  border: none;
+  color: var(--ink);
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.sidebar-footer {
+  padding: 0.9rem 1.4rem;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.user-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+.user-name-display { font-size: 0.85rem; font-weight: 500; color: var(--paper); }
+.user-status { font-family: var(--font-mono); font-size: 10px; color: var(--transmit); display: flex; align-items: center; gap: 4px; }
+.user-status .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--transmit); }
+
+/* ─── MAIN: Transmission feed ─── */
+.transmission {
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  overflow: hidden;
+}
+.transmission-header {
+  padding: 1.1rem 1.8rem;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.transmission-title { display: flex; align-items: baseline; gap: 10px; }
+.transmission-title h1 {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.transmission-freq { font-family: var(--font-mono); font-size: 11px; color: var(--ink-soft); }
+.transmission-desc { font-size: 0.8rem; color: var(--ink-soft); margin-top: 2px; }
+.live-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--transmit);
+  background: var(--transmit-dim);
+  padding: 4px 10px;
+  border-radius: 20px;
+  display: flex; align-items: center; gap: 5px;
+}
+.live-badge .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--transmit); animation: pulse 1.6s infinite; }
+
+.feed {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.4rem 1.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.feed-empty {
+  margin: auto;
+  text-align: center;
+  color: var(--line);
+}
+.feed-empty .glyph { font-family: var(--font-display); font-size: 2.6rem; color: var(--line); margin-bottom: 0.5rem; }
+.feed-empty p { font-size: 0.85rem; color: var(--ink-soft); }
+
+.msg-row {
+  display: flex;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  animation: arrive 0.3s ease;
+  max-width: 80%;
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(6px); filter: blur(2px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.msg-row:hover { background: var(--card); }
+.msg-row.own { align-self: flex-end; flex-direction: row-reverse; }
+.msg-avatar {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--paper);
+  flex-shrink: 0;
+}
+.msg-content { min-width: 0; }
+.msg-row.own .msg-content { text-align: right; }
+.msg-meta { display: flex; gap: 8px; align-items: baseline; margin-bottom: 2px; }
+.msg-row.own .msg-meta { flex-direction: row-reverse; }
+.msg-author { font-size: 0.82rem; font-weight: 600; }
+.msg-time { font-family: var(--font-mono); font-size: 10px; color: var(--ink-soft); }
+.msg-bubble {
+  background: var(--card);
+  padding: 9px 14px;
+  border-radius: 14px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  word-wrap: break-word;
+  display: inline-block;
+  text-align: left;
+}
+.msg-row.own .msg-bubble { background: var(--ink); color: var(--paper); }
+
+.system-msg {
+  align-self: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-soft);
+  padding: 5px 14px;
+  background: var(--card);
+  border-radius: 20px;
+  margin: 6px 0;
+}
+
+.typing-indicator {
+  padding: 0 1.8rem 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-soft);
+  height: 22px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.typing-dots { display: flex; gap: 3px; }
+.typing-dots span { width: 4px; height: 4px; border-radius: 50%; background: var(--signal); animation: typingBounce 1.2s infinite; }
+.typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typingBounce { 0%,60%,100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-3px); opacity: 1; } }
+
+.composer {
+  padding: 1.1rem 1.8rem 1.4rem;
+  border-top: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.composer-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card);
+  border-radius: 26px;
+  padding: 6px 8px 6px 20px;
+  border: 1px solid transparent;
+  transition: border-color 0.2s;
+}
+.composer-form:focus-within { border-color: var(--signal); }
+.composer-input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 0.92rem;
+  color: var(--ink);
+  padding: 8px 0;
+}
+.composer-input::placeholder { color: var(--ink-soft); }
+.send-btn {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: none;
+  color: var(--paper);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.2s, transform 0.15s;
+}
+.send-btn:hover { background: var(--signal); transform: scale(1.05); }
+.send-btn svg { width: 16px; height: 16px; }
+
+/* ─── RIGHT: User presence rail ─── */
+.presence {
+  background: var(--paper);
+  border-left: 1px solid var(--line);
+  padding: 1.4rem 1.2rem;
+  overflow-y: auto;
+}
+.presence-title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+.presence-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 4px;
+  border-radius: 8px;
+}
+.presence-avatar {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.78rem;
+  color: var(--paper);
+  flex-shrink: 0;
+  position: relative;
+}
+.presence-avatar::after {
+  content: '';
+  position: absolute;
+  bottom: -1px; right: -1px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--transmit);
+  border: 2px solid var(--paper);
+}
+.presence-name { font-size: 0.84rem; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.presence-you { font-family: var(--font-mono); font-size: 9px; color: var(--ink-soft); }
+
+/* ─── Scrollbars ─── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+.sidebar ::-webkit-scrollbar-thumb { background: #2E2E44; }
+
+@media (max-width: 900px) {
+  .app.active { grid-template-columns: 240px 1fr; }
+  .presence { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ ENTRY SCREEN ═══ -->
+<div class="entry-screen" id="entry-screen">
+  <div class="entry-card">
+    <div class="entry-eyebrow"><span class="dot-pulse"></span> Live now</div>
+    <div class="entry-title">Frequency</div>
+    <p class="entry-sub">Tune into a room. Talk in real time.<br>No sign-up — just a name.</p>
+    <form class="entry-form" id="entry-form" onsubmit="return false;">
+      <input class="name-input" id="username-input" type="text" placeholder="your name" maxlength="24" autocomplete="off" autofocus>
+      <button class="enter-btn" id="enter-btn" disabled>Tune In →</button>
+    </form>
+    <div class="entry-hint">WEBSOCKETS · GO · GORILLA</div>
+  </div>
+</div>
+
+<!-- ═══ MAIN APP ═══ -->
+<div class="app" id="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">Frequency <span class="tick">●REC</span></div>
+      <div class="sidebar-tagline">Channels on air</div>
+    </div>
+    <div class="room-list" id="room-list"></div>
+    <form class="new-room-form" id="new-room-form" onsubmit="return false;">
+      <input class="new-room-input" id="new-room-input" type="text" placeholder="start a new frequency…" maxlength="20">
+      <button class="new-room-btn" id="new-room-btn">+</button>
+    </form>
+    <div class="sidebar-footer">
+      <div class="user-avatar" id="self-avatar"></div>
+      <div>
+        <div class="user-name-display" id="self-name"></div>
+        <div class="user-status"><span class="dot"></span>connected</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANSMISSION FEED -->
+  <div class="transmission">
+    <div class="transmission-header">
+      <div class="transmission-title">
+        <h1 id="current-room-name">general</h1>
+        <span class="transmission-freq" id="current-room-freq">88.1 FM</span>
+      </div>
+      <div class="live-badge"><span class="dot"></span>LIVE</div>
+    </div>
+    <div class="feed" id="feed">
+      <div class="feed-empty">
+        <div class="glyph">〜</div>
+        <p>Static for now. Be the first transmission.</p>
+      </div>
+    </div>
+    <div class="typing-indicator" id="typing-indicator"></div>
+    <div class="composer">
+      <form class="composer-form" id="composer-form" onsubmit="return false;">
+        <input class="composer-input" id="message-input" type="text" placeholder="Say something…" autocomplete="off">
+        <button class="send-btn" id="send-btn" aria-label="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PRESENCE RAIL -->
+  <div class="presence">
+    <div class="presence-title" id="presence-count">0 listening</div>
+    <div id="presence-list"></div>
+  </div>
+
+</div>
+
+<script>
+let ws = null;
+let username = '';
+let myColor = '';
+let currentRoom = '';
+let typingTimeout = null;
+let othersTyping = new Set();
+let typingClearTimers = {};
+
+const ROOM_FREQS = { general: '88.1 FM', tech: '94.5 FM', random: '101.3 FM', music: '107.9 FM', gaming: '92.7 FM' };
+function freqFor(name) {
+  if (ROOM_FREQS[name]) return ROOM_FREQS[name];
+  // deterministic pseudo-frequency from name
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 200;
+  return (88 + h / 10).toFixed(1) + ' FM';
+}
+
+function initials(name) {
+  return name.trim().slice(0, 2).toUpperCase();
+}
+
+// ── ENTRY SCREEN ─────────────────────────────────────────────────
+const usernameInput = document.getElementById('username-input');
+const enterBtn = document.getElementById('enter-btn');
+
+usernameInput.addEventListener('input', () => {
+  enterBtn.disabled = usernameInput.value.trim().length === 0;
+});
+usernameInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && usernameInput.value.trim()) enterChat();
+});
+enterBtn.addEventListener('click', enterChat);
+
+function enterChat() {
+  username = usernameInput.value.trim();
+  if (!username) return;
+  document.getElementById('entry-screen').style.display = 'none';
+  document.getElementById('app').classList.add('active');
+  document.getElementById('self-name').textContent = username;
+  connectWS();
+}
+
+// ── WEBSOCKET ──────────────────────────────────────────────────────
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/ws?username=${encodeURIComponent(username)}`);
+
+  ws.onopen = () => {
+    joinRoom('general');
+  };
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    handleMessage(msg);
+  };
+
+  ws.onclose = () => {
+    setTimeout(connectWS, 2000);
+  };
+}
+
+function handleMessage(msg) {
+  switch (msg.type) {
+    case 'chat':
+      renderChatMessage(msg);
+      break;
+    case 'system':
+      renderSystemMessage(msg.content);
+      break;
+    case 'user_list':
+      renderPresence(msg.users || []);
+      break;
+    case 'room_list':
+      renderRoomList(msg.rooms || []);
+      break;
+    case 'join':
+      if (msg.username === username) {
+        myColor = myColor; // color already set client-side via avatar logic
+        currentRoom = msg.room;
+        document.getElementById('current-room-name').textContent = msg.room;
+        document.getElementById('current-room-freq').textContent = freqFor(msg.room);
+        document.getElementById('feed').innerHTML = '<div class="feed-empty"><div class="glyph">〜</div><p>Static for now. Be the first transmission.</p></div>';
+      }
+      break;
+    case 'typing':
+      if (msg.username !== username) {
+        othersTyping.add(msg.username);
+        clearTimeout(typingClearTimers[msg.username]);
+        typingClearTimers[msg.username] = setTimeout(() => {
+          othersTyping.delete(msg.username);
+          renderTyping();
+        }, 3000);
+        renderTyping();
+      }
+      break;
+    case 'stop_typing':
+      othersTyping.delete(msg.username);
+      renderTyping();
+      break;
+  }
+}
+
+function joinRoom(room) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  othersTyping.clear();
+  renderTyping();
+  ws.send(JSON.stringify({ type: 'join', room }));
+}
+
+// ── RENDERING ──────────────────────────────────────────────────────
+function avatarColor(name) {
+  const colors = ['#FF6B4A','#2D5F4C','#8B85C4','#D4915D','#4A8FE7','#C2569C','#5FA8A0','#E0A93E'];
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
+  return colors[Math.abs(h) % colors.length];
+}
+
+// init self avatar
+document.addEventListener('DOMContentLoaded', () => {});
+
+function renderChatMessage(msg) {
+  const feed = document.getElementById('feed');
+  const empty = feed.querySelector('.feed-empty');
+  if (empty) empty.remove();
+
+  const isOwn = msg.username === username;
+  const row = document.createElement('div');
+  row.className = 'msg-row' + (isOwn ? ' own' : '');
+
+  const time = new Date(msg.timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const color = avatarColor(msg.username);
+
+  row.innerHTML = `
+    <div class="msg-avatar" style="background:${color}">${initials(msg.username)}</div>
+    <div class="msg-content">
+      <div class="msg-meta">
+        <span class="msg-author" style="color:${isOwn ? 'var(--ink)' : color}">${isOwn ? 'You' : escHtml(msg.username)}</span>
+        <span class="msg-time">${time}</span>
+      </div>
+      <div class="msg-bubble">${escHtml(msg.content)}</div>
+    </div>
+  `;
+  feed.appendChild(row);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function renderSystemMessage(text) {
+  const feed = document.getElementById('feed');
+  const empty = feed.querySelector('.feed-empty');
+  if (empty) empty.remove();
+  const div = document.createElement('div');
+  div.className = 'system-msg';
+  div.textContent = text;
+  feed.appendChild(div);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function renderPresence(users) {
+  const list = document.getElementById('presence-list');
+  document.getElementById('presence-count').textContent = `${users.length} listening`;
+  list.innerHTML = users.map(u => `
+    <div class="presence-user">
+      <div class="presence-avatar" style="background:${avatarColor(u.username)}">${initials(u.username)}</div>
+      <div class="presence-name">${escHtml(u.username)}</div>
+      ${u.username === username ? '<span class="presence-you">YOU</span>' : ''}
+    </div>
+  `).join('');
+}
+
+function renderRoomList(rooms) {
+  const list = document.getElementById('room-list');
+  const sorted = rooms.slice().sort((a, b) => a.name.localeCompare(b.name));
+  list.innerHTML = `<div class="room-section-label">Frequencies</div>` + sorted.map(r => `
+    <div class="room-item ${r.name === currentRoom ? 'active' : ''} ${r.user_count > 0 ? 'has-activity' : ''}" onclick="joinRoom('${escAttr(r.name)}')">
+      <div class="freq-dial"></div>
+      <div class="room-info">
+        <div class="room-name">${escHtml(r.name)}</div>
+        <div class="room-desc">${escHtml(r.description || '')}</div>
+      </div>
+      <div class="room-count">${r.user_count}</div>
+    </div>
+  `).join('');
+}
+
+function renderTyping() {
+  const el = document.getElementById('typing-indicator');
+  const names = Array.from(othersTyping);
+  if (names.length === 0) { el.innerHTML = ''; return; }
+  const text = names.length === 1 ? `${names[0]} is typing` : `${names.length} people are typing`;
+  el.innerHTML = `${escHtml(text)} <span class="typing-dots"><span></span><span></span><span></span></span>`;
+}
+
+// ── COMPOSER ───────────────────────────────────────────────────────
+const messageInput = document.getElementById('message-input');
+const sendBtn = document.getElementById('send-btn');
+
+function sendMessage() {
+  const text = messageInput.value.trim();
+  if (!text || !ws || ws.readyState !== WebSocket.OPEN) return;
+  ws.send(JSON.stringify({ type: 'chat', room: currentRoom, content: text }));
+  messageInput.value = '';
+  sendStopTyping();
+}
+
+sendBtn.addEventListener('click', sendMessage);
+messageInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); sendMessage(); }
+});
+
+let isTyping = false;
+messageInput.addEventListener('input', () => {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  if (!isTyping) {
+    isTyping = true;
+    ws.send(JSON.stringify({ type: 'typing', room: currentRoom }));
+  }
+  clearTimeout(typingTimeout);
+  typingTimeout = setTimeout(sendStopTyping, 1500);
+});
+
+function sendStopTyping() {
+  if (isTyping && ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: 'stop_typing', room: currentRoom }));
+  }
+  isTyping = false;
+}
+
+// ── NEW ROOM ───────────────────────────────────────────────────────
+const newRoomInput = document.getElementById('new-room-input');
+const newRoomBtn = document.getElementById('new-room-btn');
+
+function createRoom() {
+  const name = newRoomInput.value.trim().toLowerCase().replace(/\s+/g, '-');
+  if (!name) return;
+  joinRoom(name);
+  newRoomInput.value = '';
+}
+newRoomBtn.addEventListener('click', createRoom);
+newRoomInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') createRoom(); });
+
+// ── UTIL ───────────────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function escAttr(s) {
+  return String(s).replace(/'/g, "\\'");
+}
+
+// set self avatar once username chosen
+const origEnter = enterChat;
+enterChat = function() {
+  origEnter();
+  setTimeout(() => {
+    const av = document.getElementById('self-avatar');
+    av.style.background = avatarColor(username);
+    av.textContent = initials(username);
+  }, 0);
+};
+</script>
+</body>
+</html>
